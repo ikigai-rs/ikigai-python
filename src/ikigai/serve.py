@@ -595,6 +595,7 @@ class Action:
         output_from=None,
         existence_sensitive: bool = False,
         resend: str | dict | None = None,
+        append_only: bool = False,
     ):
         """``verb`` and ``handler`` are the action; ``template`` supplies the bindings
         (each variable is an input, first in order). ``cacheable`` is refused for a
@@ -607,6 +608,7 @@ class Action:
         if cacheable and _is_mutating(verb):
             raise ValueError(f"{where}: a {verb.wire_name} answer is never cacheable")
         self.verb = verb
+        self.append_only = verb == Verb.SOURCE and bool(append_only)
         self.handler = handler
         self.summary = summary
         variables = set(template.variables)
@@ -709,6 +711,8 @@ class Action:
             out["existence_sensitive"] = True
         if self.resend is not None:
             out["resend"] = self.resend
+        if self.append_only:
+            out["append_only"] = True
         return out
 
 
@@ -805,7 +809,14 @@ class _Door:
             out.update(
                 {
                     k: source[k]
-                    for k in ("groups", "arguments", "output_from", "existence_sensitive", "resend")
+                    for k in (
+                        "groups",
+                        "arguments",
+                        "output_from",
+                        "existence_sensitive",
+                        "resend",
+                        "append_only",
+                    )
                     if k in source
                 }
             )
@@ -815,12 +826,14 @@ class _Door:
 
     def description_text(self) -> str:
         """The human face (mirrors ``ikigai_vocab::to_text``, which lists
-        only the flat inputs — so a family's text face names its verbs and
-        not their contracts, exactly as a Rust family's does)."""
+        only the flat inputs, but shows the effective Source history commitment)."""
         s = f"{self.id} — {self.title}\n"
         if self.summary:
             s += f"{self.summary}\n"
         s += "verbs: " + ", ".join(v.wire_name for v in self.verbs) + "\n"
+        source = self.actions.get(Verb.SOURCE)
+        if source is not None and source.append_only:
+            s += "source history: append-only\n"
         for arg in self._flat_inputs():
             opt = "" if arg.required else " (optional)"
             s += f"  input {arg.name} [{arg.source}]{opt}: {arg.summary}\n"
@@ -862,9 +875,9 @@ def action_specs(description: dict) -> list[dict]:
     for verb in description["verbs"]:
         if verb == Verb.META.wire_name:
             continue
-        specs.append(
-            explicit.get(verb)
-            or {
+        spec = explicit.get(verb)
+        if spec is None:
+            spec = {
                 "verb": verb,
                 "summary": "",
                 "inputs": description["inputs"],
@@ -883,7 +896,11 @@ def action_specs(description: dict) -> list[dict]:
                     if key in description
                 },
             }
-        )
+            if verb == Verb.SOURCE.wire_name and description.get("append_only") is True:
+                spec["append_only"] = True
+        elif "append_only" in spec and not contract._source_append_only(spec):
+            spec = {key: value for key, value in spec.items() if key != "append_only"}
+        specs.append(spec)
     return specs
 
 
@@ -1201,6 +1218,8 @@ def to_turtle(description: dict) -> str:
             action_preds.append(f"ik:requires {cap_term(cap)}")
         for cls in spec.get("failures", []):
             action_preds.append(f"ik:mayFail {failure_term(cls)}")
+        if contract._source_append_only(spec):
+            action_preds.append("ik:sourceAppendOnly true")
         if spec.get("existence_sensitive", False):
             action_preds.append("ik:existenceSensitive true")
         resend = spec.get("resend")
@@ -1248,6 +1267,7 @@ class EndpointDef(_Door):
         output_from: str | dict | None = None,
         existence_sensitive: bool = False,
         resend: str | dict | None = None,
+        append_only: bool = False,
     ):
         """Wrap ``handler`` as the Source action of ``iri``. ``id`` defaults to the
         handler's name; ``summary`` to the handler docstring's first line."""
@@ -1271,6 +1291,7 @@ class EndpointDef(_Door):
             output_from=output_from,
             existence_sensitive=existence_sensitive,
             resend=resend,
+            append_only=append_only,
         )
 
     # The flat form's contract, read through (the names predate actions).
@@ -1321,6 +1342,7 @@ def endpoint(
     output_from: str | dict | None = None,
     existence_sensitive: bool = False,
     resend: str | dict | None = None,
+    append_only: bool = False,
 ):
     """Declare a function as a single-verb Source endpoint.
 
@@ -1345,6 +1367,9 @@ def endpoint(
     ``resend="safe"`` declares unconditional resend safety; ``resend={"key": name}``
     requires the named input as an idempotency key. ``resend="unsafe"`` forbids
     resending a mutating action and is refused on reads. Absent or ``None`` declares no safety.
+    ``append_only=True`` declares that previously exposed Source history stays available
+    and unchanged for the contract's lifetime, with corrections added as new facts.
+    An unset flag makes no claim about history. Late or backdated facts are still possible.
     ``existence_sensitive=True`` hides the name from a caller the floor refuses:
     it is answered ``Unresolved``, as a name bound nowhere, never ``Denied`` (see
     :func:`conceals`). For more than one verb over one name, use :func:`family`."""
@@ -1365,6 +1390,7 @@ def endpoint(
             output_from=output_from,
             existence_sensitive=existence_sensitive,
             resend=resend,
+            append_only=append_only,
         )
         return fn
 
@@ -1461,8 +1487,12 @@ class Family(_Door):
         output_from: str | dict | None = None,
         existence_sensitive: bool = False,
         resend: str | dict | None = None,
+        append_only: bool = False,
     ):
-        """Declare the Source verb (bare ``@f.source`` or ``@f.source(...)``)."""
+        """Declare the Source verb (bare ``@f.source`` or ``@f.source(...)``).
+
+        ``append_only=True`` has the same history commitment as on :func:`endpoint`.
+        """
         contract = dict(
             summary=summary,
             args=args,
@@ -1474,6 +1504,7 @@ class Family(_Door):
             output_from=output_from,
             existence_sensitive=existence_sensitive,
             resend=resend,
+            append_only=append_only,
         )
         return self._decorator(Verb.SOURCE, fn, contract)
 
