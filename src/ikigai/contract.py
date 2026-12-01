@@ -517,10 +517,15 @@ def _input_key(arg: dict) -> tuple:
     )
 
 
+def _source_append_only(action: dict) -> bool:
+    return action.get("append_only") is True and action["verb"].upper() == Verb.SOURCE.name
+
+
 def _uses_v2(action: dict) -> bool:
     """Core's ``uses_v2``: whether the contract uses a construct v1 cannot carry."""
     return bool(
-        action.get("resend") is not None
+        _source_append_only(action)
+        or action.get("resend") is not None
         or action.get("failures") is not None
         or action.get("existence_sensitive", False)
         or action.get("groups")
@@ -651,6 +656,9 @@ def _contract_id_v2(endpoint_id: str, action: dict, verb: Verb) -> str:
         _feed_u8(h, 0 if resend == "safe" else 2 if resend == "unsafe" else 1)
         if isinstance(resend, dict):
             _feed_str(h, resend["key"])
+    # Core reserves tag 6 for resend windows. Only an asserted Source adds tag 7.
+    if _source_append_only(action):
+        _feed_u8(h, 7)
     return "b3:" + h.hexdigest()
 
 
@@ -672,7 +680,8 @@ def contract_id(endpoint_id: str, action: dict) -> str:
     ``list``, ``values``, ``examples``, ``fixed``, ``reads_body: true`` or an empty ``one_of``;
     an action's ``groups``,
     open or envelope ``arguments``, ``output_from``, stated ``failures`` (even an empty
-    list), ``resend``, or ``existence_sensitive: true``) is digested under ``ikigai:contract:v2``
+    list), ``resend``, ``existence_sensitive: true``, or a Source's ``append_only: true``) is
+    digested under ``ikigai:contract:v2``
     instead (:func:`_contract_id_v2`; byte layout in core's ``tests/vectors/README.md``),
     so every contract that uses none keeps its v1 digest.
     """

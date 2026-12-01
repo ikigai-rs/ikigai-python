@@ -1124,6 +1124,15 @@
       "contract": "urn:ikigai:contract:space:delete:b3:dd127478910d17ee83d6c1b2eacd7089d69b2769f8bed6827fc4ae29e1082c48",
       "id": "space",
       "name": "resend/unsafe-delete"
+    },
+    {
+      "action": {
+        "append_only": true,
+        "verb": "Source"
+      },
+      "contract": "urn:ikigai:contract:history:source:b3:16cc0d26b0df8f68006cc5825f1b08326131e945dcf7a9d8b9030aa6bfc0b91c",
+      "id": "history",
+      "name": "append-only-source"
     }
   ],
   "doors": [
@@ -2703,6 +2712,66 @@
       "name": "core/resend",
       "pattern": "urn:core:resend",
       "turtle": "@prefix ik: <https://ikigai-rs.dev/ns#> .\n\n<urn:ikigai:endpoint:resend> a ik:Endpoint ;\n    ik:id \"resend\" ;\n    ik:summary \"a keyed append, a safe delete and a read that declares nothing (ledger #3381)\" ;\n    ik:verb \"Source\", \"Sink\", \"Delete\", \"Meta\" ;\n    ik:output \"text/plain\" ;\n    ik:action <urn:ikigai:contract:resend:source:b3:30adbebedec281d255e119c562ede51b876c44762c90bbf73877324c6b181dee> ;\n    ik:action <urn:ikigai:contract:resend:sink:b3:33003288000a6e829fc1502b27222a212f071aa4511abd71c0a06f75386bcc33> ;\n    ik:action <urn:ikigai:contract:resend:delete:b3:c6930cd571b5b4e542f089c6ff2ef619c45d631d79465e6416e151d9f8002d79> .\n\n<urn:ikigai:contract:resend:source:b3:30adbebedec281d255e119c562ede51b876c44762c90bbf73877324c6b181dee> a ik:Action ;\n    ik:verb \"Source\" ;\n    ik:output \"text/plain\" .\n\n<urn:ikigai:contract:resend:sink:b3:33003288000a6e829fc1502b27222a212f071aa4511abd71c0a06f75386bcc33:input:content> ik:inputName \"content\" ;\n    ik:source \"argument\" ;\n    ik:required true ;\n    ik:summary \"the entry\" .\n\n<urn:ikigai:contract:resend:sink:b3:33003288000a6e829fc1502b27222a212f071aa4511abd71c0a06f75386bcc33:input:key> ik:inputName \"key\" ;\n    ik:source \"argument\" ;\n    ik:required false ;\n    ik:summary \"the idempotency key\" .\n\n<urn:ikigai:contract:resend:sink:b3:33003288000a6e829fc1502b27222a212f071aa4511abd71c0a06f75386bcc33> a ik:Action ;\n    ik:verb \"Sink\" ;\n    ik:resendKey <urn:ikigai:contract:resend:sink:b3:33003288000a6e829fc1502b27222a212f071aa4511abd71c0a06f75386bcc33:input:key> ;\n    ik:input <urn:ikigai:contract:resend:sink:b3:33003288000a6e829fc1502b27222a212f071aa4511abd71c0a06f75386bcc33:input:content> ;\n    ik:input <urn:ikigai:contract:resend:sink:b3:33003288000a6e829fc1502b27222a212f071aa4511abd71c0a06f75386bcc33:input:key> .\n\n<urn:ikigai:contract:resend:delete:b3:c6930cd571b5b4e542f089c6ff2ef619c45d631d79465e6416e151d9f8002d79> a ik:Action ;\n    ik:verb \"Delete\" ;\n    ik:resendSafe true .\n"
+    },
+    {
+      "actions": [
+        {
+          "contract": "urn:ikigai:contract:history:source:b3:5a199f437f1e407e149f6aa78e724451d869997318456d42dba50ada7ca63a44",
+          "match": "urn:ikigai:match:source:urn:core:history:flat",
+          "verb": "Source"
+        }
+      ],
+      "description": {
+        "append_only": true,
+        "id": "history",
+        "inputs": [],
+        "outputs": [
+          "text/turtle"
+        ],
+        "summary": "Read retained history",
+        "title": "History",
+        "verbs": [
+          "Source",
+          "Meta"
+        ]
+      },
+      "name": "core/append-only-flat",
+      "pattern": "urn:core:history:flat",
+      "turtle": "@prefix ik: <https://ikigai-rs.dev/ns#> .\n\n<urn:ikigai:endpoint:history> a ik:Endpoint ;\n    ik:id \"history\" ;\n    ik:title \"History\" ;\n    ik:summary \"Read retained history\" ;\n    ik:verb \"Source\", \"Meta\" ;\n    ik:output \"text/turtle\" ;\n    ik:action <urn:ikigai:contract:history:source:b3:5a199f437f1e407e149f6aa78e724451d869997318456d42dba50ada7ca63a44> .\n\n<urn:ikigai:contract:history:source:b3:5a199f437f1e407e149f6aa78e724451d869997318456d42dba50ada7ca63a44> a ik:Action ;\n    ik:verb \"Source\" ;\n    ik:output \"text/turtle\" ;\n    ik:sourceAppendOnly true .\n"
+    },
+    {
+      "actions": [
+        {
+          "contract": "urn:ikigai:contract:history:source:b3:5a199f437f1e407e149f6aa78e724451d869997318456d42dba50ada7ca63a44",
+          "match": "urn:ikigai:match:source:urn:core:history:action",
+          "verb": "Source"
+        }
+      ],
+      "description": {
+        "actions": [
+          {
+            "append_only": true,
+            "outputs": [
+              "text/turtle"
+            ],
+            "verb": "Source"
+          }
+        ],
+        "id": "history",
+        "inputs": [],
+        "outputs": [
+          "text/turtle"
+        ],
+        "summary": "Read retained history",
+        "title": "History",
+        "verbs": [
+          "Source",
+          "Meta"
+        ]
+      },
+      "name": "core/append-only-action",
+      "pattern": "urn:core:history:action",
+      "turtle": "@prefix ik: <https://ikigai-rs.dev/ns#> .\n\n<urn:ikigai:endpoint:history> a ik:Endpoint ;\n    ik:id \"history\" ;\n    ik:title \"History\" ;\n    ik:summary \"Read retained history\" ;\n    ik:verb \"Source\", \"Meta\" ;\n    ik:output \"text/turtle\" ;\n    ik:action <urn:ikigai:contract:history:source:b3:5a199f437f1e407e149f6aa78e724451d869997318456d42dba50ada7ca63a44> .\n\n<urn:ikigai:contract:history:source:b3:5a199f437f1e407e149f6aa78e724451d869997318456d42dba50ada7ca63a44> a ik:Action ;\n    ik:verb \"Source\" ;\n    ik:output \"text/turtle\" ;\n    ik:sourceAppendOnly true .\n"
     }
   ],
   "form": "ikigai:contract:v1",
