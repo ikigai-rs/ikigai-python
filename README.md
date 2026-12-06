@@ -24,10 +24,24 @@ versions.
 
 ## Install
 
+The distribution is named `ikigai-python`. The import stays `import ikigai`.
+`pip install ikigai` installs a different project from PyPI. This package is not
+on PyPI yet. Run one of these commands from the root of this checkout:
+
 ```sh
-pip install .          # one runtime dependency: blake3
-pip install '.[quic]'  # plus the QUIC client: aioquic (and cryptography, which it uses)
+python -m pip install .          # base client (blake3)
+python -m pip install '.[quic]'  # base client plus QUIC (aioquic and cryptography)
 ```
+
+If you installed an older version from a checkout or Git URL, run
+`python -m pip uninstall ikigai` **before** installing the renamed distribution.
+Installing `ikigai-python` alongside it leaves two distributions that both
+provide the `ikigai` import package.
+
+To check the active environment, run `python -m pip show ikigai ikigai-python`.
+After upgrading, expect `Name: ikigai-python` and a warning that `ikigai` was
+not found. If both names appear, uninstall the old one and reinstall the
+renamed one using the checkout command above to restore any shared files.
 
 **No longer stdlib-only.** The codec and transport still are
 (socket/asyncio/struct), but since core 0.1.91 a served door names each verb's
@@ -154,7 +168,8 @@ framework.
 
 `ikigai.quic` speaks to a door across the network the way ikigai-cli's
 `ikigai-quic` does: QUIC with mutually pinned certificates, no CA. It is an
-optional extra (`pip install 'ikigai[quic]'`, which pulls
+optional `quic` extra of the `ikigai-python` distribution
+(install it from the checkout with `python -m pip install '.[quic]'`, which pulls
 [aioquic](https://github.com/aiortc/aioquic) `>=1.2,<2`); nothing else in the
 package imports it, so the socket client above never needs it. No Rust
 toolchain is needed on this side.

@@ -1,6 +1,7 @@
 """The QUIC transport: drive a remote ikigai door over QUIC with pinned certificates.
 
-An OPTIONAL extra (``pip install 'ikigai[quic]'``, which pulls ``aioquic``). Nothing
+An OPTIONAL extra of ``ikigai-python`` (run ``python -m pip install '.[quic]'``
+from the checkout to install it with ``aioquic``). Nothing
 outside this module imports it, so the Unix-socket client works without it::
 
     from ikigai import quic
@@ -60,7 +61,8 @@ try:
     from cryptography.x509 import load_pem_x509_certificate
 except ImportError as e:  # pragma: no cover - exercised only without the extra
     raise ImportError(
-        "ikigai.quic needs the `quic` extra: pip install 'ikigai[quic]' (it pulls aioquic)"
+        "ikigai.quic needs the ikigai-python `quic` extra. "
+        "From the checkout, run: python -m pip install '.[quic]'"
     ) from e
 
 from . import aio, wire
