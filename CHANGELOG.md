@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The distribution is now `ikigai-python`** (ledger #4777). The import package is still
+  `ikigai`, and the `dev`, `examples`, and `quic` extras keep their names. `pip install ikigai`
+  installs a different project from PyPI. This package is not on PyPI yet.
+  **Upgrade:** No older version was published. If you installed the old `ikigai` distribution
+  from a checkout or Git URL, run `python -m pip uninstall ikigai` before installing
+  `ikigai-python`. Installing both leaves two distributions that own the same import files.
+  Run `python -m pip show ikigai ikigai-python` to see which is installed in your environment.
+
 - **List a container, and read a lectern deck from the kernel** (ledger #4469, after ledger
   #4149; 0.1.3, a patch release). `Client.children(container)` answers the IRIs directly under a container through
   the listing face ikigai-fs already serves, `Source <dir> as=text/uri-list`; no new kernel
