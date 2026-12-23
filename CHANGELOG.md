@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add HTTP client range parsing, canonicalization and resolution, pinned by the shared
+  ikigai-http range vectors (ledger #4240).
+
 - **The distribution is now `ikigai-python`** (ledger #4777). The import package is still
   `ikigai`, and the `dev`, `examples`, and `quic` extras keep their names. `pip install ikigai`
   installs a different project from PyPI. This package is not on PyPI yet.
