@@ -28,6 +28,9 @@ The published package (`src/ikigai/`):
   `FormPairsError` uses the Rust form parser's words (`form_pairs: malformed
   percent-escape at byte 3`, `form_pairs: decoded bytes are not UTF-8 at byte 2`),
   with the decode kind, original-input byte offset and underlying error as attributes.
+- **Range errors.** `RangeError` in `range.py` names a stable code and a fixed
+  recovery sentence, never the field value: `invalid: Check the syntax and byte
+  positions of the HTTP range field.`
 - **Base64url errors.** `Base64Error` in `base64.py` names the URL-safe profile and
   the broken alphabet, length, padding or unused-bit rule, using ikigai-http's words;
   it carries code `base64-invalid` and never echoes input.
@@ -133,6 +136,19 @@ exclusion, not assistive-technology presentation.
 | Base64url refusal words and input exclusion | Pass | `tests/test_auth.py::test_base64_url_error_words`, `test_base64_error_never_contains_input` and all shared URL-safe vectors, command above. |
 | Base64url errors with assistive technology | Blocked | No screen reader, Braille display or other assistive-technology session was available. |
 
+The range checks ran on 2026-12-22 with Python 3.12.3 and pytest 9.2.0:
+`python -m pytest -q tests/test_range.py` (102 passed). They check fixed wording,
+input exclusion and parser behavior, not assistive-technology presentation.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Range refusal words and input exclusion | Pass | `tests/test_range.py::test_error_messages_and_exports`, `test_errors_do_not_echo_field_values` and `test_surrogate_does_not_escape_or_chain`; command above. |
+| Screen reader | Blocked | No screen reader session was performed. |
+| Braille display | Blocked | No Braille display session was performed. |
+| Screen magnifier | Blocked | No magnifier session was performed. |
+| Speech input | Blocked | No speech-input session was performed. |
+| Switch access | Blocked | No switch-access session was performed. |
+
 ## Known limitations
 
 Found by reading the source on 2026-10-31 and confirmed by source review on 2026-11-12,
@@ -171,3 +187,4 @@ goes through
 | 2026-11-07 | FastHTML pages declare English; forms have explicit labels and polite live result regions, pinned by headless tests. |
 | 2026-11-12 | Record Pass, Fail and Blocked results with current main test evidence and explicit browser and assistive-technology gaps. |
 | 2026-11-15 | Document canonical base64url refusal words and automated input-exclusion evidence. |
+| 2026-12-22 | Document range error recovery words and input-exclusion checks. |
