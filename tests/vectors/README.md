@@ -1,5 +1,5 @@
 `contract_cases.json` and `contract_vectors.json` are verbatim copies from
-[ikigai-core revision cee286a647f8dc6ca6132631de4be75232113e12](https://github.com/ikigai-rs/ikigai-core/commit/cee286a647f8dc6ca6132631de4be75232113e12).
+[ikigai-core revision 50157850b973663ac57f3a8b061ba3667a9bae2d](https://github.com/ikigai-rs/ikigai-core/commit/50157850b973663ac57f3a8b061ba3667a9bae2d).
 `failure_class_cases.json` and `failure_class_vectors.json` are verbatim copies from
 [revision df867e4d86f3c119618b636f78d45e56ef117c65](https://github.com/ikigai-rs/ikigai-core/commit/df867e4d86f3c119618b636f78d45e56ef117c65).
 They include the body-reader and resend contracts, the `core/resend` Turtle door,
@@ -18,6 +18,9 @@ for `{"key": name}`, or byte 2 for `"unsafe"`. Absent or null feeds nothing and 
 Never infer resend safety from the verb. The upstream vectors README documents
 all canonical digest tails. Gave-up elapsed time is rounded down to milliseconds;
 retry-after delays are rounded up.
+
+A Source's `sharing: "scope-set"` feeds byte 9 then 0, after append-only's byte 7 and
+before the input scopes' byte 8; on any other verb it feeds nothing.
 
 The supplemental
 `fixed_contract_vectors.json` pins named request metadata against

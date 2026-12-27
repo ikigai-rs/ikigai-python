@@ -1,6 +1,6 @@
 """Parity with core's content-addressed contracts and match IRIs (ledger #948, #1034, #1106).
 
-Every expectation here comes from ``tests/vectors/contract_vectors.json``, a VERBATIM copy
+The shared expectations come from ``tests/vectors/contract_vectors.json``, a VERBATIM copy
 of ikigai-vocab's ``tests/vectors/contract_vectors.json``: core computes that file and its
 own test refuses to let it drift, and devtools' ``vector-drift`` compares this copy with
 it. Nothing is asserted from this face's own output, so a mirror that drifts from core
@@ -308,3 +308,22 @@ def test_null_sharing_is_undeclared_and_sink_sharing_is_ignored_in_v2():
     assert contract_id("ledger", source) == contract_id("ledger", dict(source, sharing=None))
     sink = {"verb": "Sink", "failures": []}
     assert contract_id("ledger", sink) == contract_id("ledger", dict(sink, sharing="scope-set"))
+
+
+@pytest.mark.parametrize(
+    ("append_only", "expected"),
+    [
+        (False, "b3:5320f7034d38a3ca9715e990c517cf8e4062bd7c50570d15a5ee05cddbb97d8f"),
+        (True, "b3:237f27ea25bd6180b478c491433a6dca122f0e0b9c2d245e7bdf3d87e7a1726f"),
+    ],
+)
+def test_sharing_tail_order_with_input_scopes_and_append_only(append_only, expected):
+    # Computed independently of this repository from ikigai-core's contract_id_v2 layout.
+    action = {
+        "verb": "Source",
+        "sharing": "scope-set",
+        "inputs": [{"name": "attach", "required": False, "requires": ["urn:cap:a"]}],
+    }
+    if append_only:
+        action["append_only"] = True
+    assert contract_id("history", action) == expected
