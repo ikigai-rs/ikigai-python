@@ -521,10 +521,15 @@ def _source_append_only(action: dict) -> bool:
     return action.get("append_only") is True and action["verb"].upper() == Verb.SOURCE.name
 
 
+def _source_sharing(action: dict) -> bool:
+    return action.get("sharing") == "scope-set" and action["verb"].upper() == Verb.SOURCE.name
+
+
 def _uses_v2(action: dict) -> bool:
     """Core's ``uses_v2``: whether the contract uses a construct v1 cannot carry."""
     return bool(
         _source_append_only(action)
+        or _source_sharing(action)
         or action.get("resend") is not None
         or action.get("failures") is not None
         or action.get("existence_sensitive", False)
@@ -533,6 +538,7 @@ def _uses_v2(action: dict) -> bool:
         or action.get("output_from") is not None
         or any(
             arg.get("needs")
+            or arg.get("requires")
             or arg.get("list") is not None
             or arg.get("values")
             or arg.get("examples")
@@ -659,6 +665,18 @@ def _contract_id_v2(endpoint_id: str, action: dict, verb: Verb) -> str:
     # Core reserves tag 6 for resend windows. Only an asserted Source adds tag 7.
     if _source_append_only(action):
         _feed_u8(h, 7)
+    # Core feeds sharing before input scopes, despite the numeric tag order.
+    if _source_sharing(action):
+        _feed_u8(h, 9)
+        _feed_u8(h, 0)
+    gated = [
+        f"{arg['name']}\0{scope}"
+        for arg in action.get("inputs") or ()
+        for scope in arg.get("requires") or ()
+    ]
+    if gated:
+        _feed_u8(h, 8)
+        _feed_set(h, gated)
     return "b3:" + h.hexdigest()
 
 
@@ -676,16 +694,18 @@ def contract_id(endpoint_id: str, action: dict) -> str:
     length-prefixed (u64, little-endian). So declaration ORDER never changes the
     identity, and two contracts that would render differently never share one.
 
-    A contract that uses any construct of the ArgSpec release (an input's ``needs``,
+    A contract that uses any construct of the ArgSpec release (an input's ``needs``, ``requires``,
     ``list``, ``values``, ``examples``, ``fixed``, ``reads_body: true`` or an empty ``one_of``;
     an action's ``groups``,
     open or envelope ``arguments``, ``output_from``, stated ``failures`` (even an empty
-    list), ``resend``, ``existence_sensitive: true``, or a Source's ``append_only: true``) is
-    digested under ``ikigai:contract:v2``
+    list), ``resend``, ``existence_sensitive: true``, or a Source's ``append_only: true``
+    or ``sharing: scope-set``) is digested under ``ikigai:contract:v2``
     instead (:func:`_contract_id_v2`; byte layout in core's ``tests/vectors/README.md``),
     so every contract that uses none keeps its v1 digest.
     """
     verb = Verb[action["verb"].upper()]
+    if action.get("sharing") not in (None, "scope-set"):
+        raise ValueError("Unknown sharing level. Use 'scope-set' or omit sharing.")
     if _uses_v2(action):
         return _contract_id_v2(endpoint_id, action, verb)
     h = blake3.blake3()

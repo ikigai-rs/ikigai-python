@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **0.1.4** (ledger #5286). Contract digests now include `"sharing": "scope-set"` on
+  Source actions and the scopes each input requires. Unknown sharing levels raise
+  `ValueError`. Turtle lists required scopes on each input. The HTTP range tests now
+  run version 2 of the shared vectors, including the fixed year split at 70.
+
 - Add HTTP client range parsing, canonicalization and resolution, pinned by the shared
   ikigai-http range vectors (ledger #4240).
 

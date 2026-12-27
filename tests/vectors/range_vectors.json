@@ -1,7 +1,8 @@
 {
-  "version": 1,
-  "source": "RFC 9110 sections 5.6.1, 13.1.5, 14.1, 14.2, 14.4",
+  "version": 2,
+  "source": "RFC 9110 sections 5.6.1, 5.6.7, 13.1.5, 14.1, 14.2, 14.4",
   "numeric_encoding": "All byte positions and lengths are decimal strings, preserving u64 values in Python and Deno.",
+  "notes": "Rust uses a fixed split at 70 for RFC 850 two-digit years. Years 00 through 69 map to 2000 through 2069, and 70 through 99 map to 1970 through 1999. RFC 9110 section 5.6.7 calls for a rolling 50-year cutoff. The year 69 cases use the fixed split.",
   "range": [
     {
       "name": "first-500",
@@ -142,6 +143,30 @@
       "name": "nul",
       "input": "bytes=0-1\u0000",
       "error": "invalid"
+    },
+    {
+      "name": "overflow-before-inverted-range",
+      "source": "RFC 9110 section 14.1.2",
+      "input": "bytes=9-1,0-18446744073709551616",
+      "error": "overflow"
+    },
+    {
+      "name": "list-limit-before-inverted-range",
+      "source": "RFC 9110 section 14.1.2",
+      "input": "bytes=9-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1",
+      "error": "too-large"
+    },
+    {
+      "name": "invalid-member-before-list-limit",
+      "source": "RFC 9110 section 14.1.2",
+      "input": "bytes=x,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1",
+      "error": "invalid"
+    },
+    {
+      "name": "overflow-before-list-limit",
+      "source": "RFC 9110 section 14.1.2",
+      "input": "bytes=18446744073709551616-,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1,0-1",
+      "error": "overflow"
     }
   ],
   "content_range": [
@@ -351,6 +376,72 @@
       "name": "bad-date",
       "input": "Sun, 99 Nov 1994 08:49:37 GMT",
       "error": "invalid"
+    },
+    {
+      "name": "imf-five-digit-year",
+      "source": "RFC 9110 section 5.6.7",
+      "input": "Sat, 01 Jan 10000 00:00:00 GMT",
+      "error": "invalid"
+    },
+    {
+      "name": "imf-wrong-weekday",
+      "source": "RFC 9110 section 5.6.7",
+      "input": "Mon, 06 Nov 1994 08:49:37 GMT",
+      "error": "invalid"
+    },
+    {
+      "name": "imf-unknown-weekday",
+      "source": "RFC 9110 section 5.6.7",
+      "input": "Xyz, 06 Nov 1994 08:49:37 GMT",
+      "error": "invalid"
+    },
+    {
+      "name": "asctime-wrong-weekday",
+      "source": "RFC 9110 section 5.6.7",
+      "input": "Mon Nov  6 08:49:37 1994",
+      "error": "invalid"
+    },
+    {
+      "name": "imf-year-0094",
+      "source": "RFC 9110 section 5.6.7",
+      "input": "Sun, 06 Nov 0094 08:49:37 GMT",
+      "error": "invalid"
+    },
+    {
+      "name": "imf-before-epoch",
+      "source": "RFC 9110 section 5.6.7",
+      "input": "Wed, 31 Dec 1969 23:59:59 GMT",
+      "error": "invalid"
+    },
+    {
+      "name": "rfc850-short-weekday",
+      "source": "RFC 9110 section 5.6.7",
+      "input": "Sun, 06-Nov-94 08:49:37 GMT",
+      "error": "invalid"
+    },
+    {
+      "name": "rfc850-69-wrong-weekday",
+      "source": "RFC 9110 section 5.6.7",
+      "input": "Sunday, 06-Nov-69 08:49:37 GMT",
+      "error": "invalid"
+    },
+    {
+      "name": "rfc850-69-is-2069",
+      "source": "RFC 9110 section 5.6.7",
+      "input": "Wednesday, 06-Nov-69 08:49:37 GMT",
+      "canonical": "Wed, 06 Nov 2069 08:49:37 GMT"
+    },
+    {
+      "name": "imf-epoch",
+      "source": "RFC 9110 section 5.6.7",
+      "input": "Thu, 01 Jan 1970 00:00:00 GMT",
+      "canonical": "Thu, 01 Jan 1970 00:00:00 GMT"
+    },
+    {
+      "name": "imf-end-of-9999",
+      "source": "RFC 9110 section 5.6.7",
+      "input": "Fri, 31 Dec 9999 23:59:59 GMT",
+      "canonical": "Fri, 31 Dec 9999 23:59:59 GMT"
     }
   ],
   "resolve": [
