@@ -19,12 +19,13 @@ def test_every_section_is_run():
         "version",
         "source",
         "numeric_encoding",
+        "notes",
         "range",
         "content_range",
         "if_range",
         "resolve",
     }
-    assert VECTORS["version"] == 1
+    assert VECTORS["version"] == 2
 
 
 @pytest.mark.parametrize(

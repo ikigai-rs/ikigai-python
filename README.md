@@ -344,8 +344,8 @@ What a served endpoint gets for free, because its describe face is real:
   `invalid`, `overflow`, `unsupported-unit`, `too-large`, or `weak-validator`.
   Fields are limited to 16384 bytes and range lists to 128 entries.
   `tests/vectors/range_vectors.json` is copied verbatim from ikigai-http main at commit
-  `f3be1fbf85a37f3c7e5c0f6818f4c0f16d6ee1eb`, SHA-256
-  `94c2459c1c57df466004e6bcfab8ba0dabf761ea01048e11d6c142ef9ba3c155`.
+  `ea78fc9a5e17b4bbe22f8e8bf7dd1506b3083815`, SHA-256
+  `c5366c600bdd76899e4b7237534899037c9ec496c497ea7de76a176e6c377b6f`.
 - **Match and contract IRIs**: `ikigai.contract` mirrors core's
   `match_iri`/`parse_match_iri` (`urn:ikigai:match:{verb}:{pattern}`, the row a
   host's `urn:kernel:actions` gives one door and verb) and

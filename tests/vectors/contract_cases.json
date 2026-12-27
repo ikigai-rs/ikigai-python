@@ -1280,6 +1280,93 @@
           }
         ]
       }
+    },
+    {
+      "name": "core/append-only-flat",
+      "pattern": "urn:core:history:flat",
+      "description": {
+        "id": "history",
+        "title": "History",
+        "summary": "Read retained history",
+        "verbs": [
+          "Source",
+          "Meta"
+        ],
+        "inputs": [],
+        "outputs": [
+          "text/turtle"
+        ],
+        "append_only": true
+      }
+    },
+    {
+      "name": "core/append-only-action",
+      "pattern": "urn:core:history:action",
+      "description": {
+        "id": "history",
+        "title": "History",
+        "summary": "Read retained history",
+        "verbs": [
+          "Source",
+          "Meta"
+        ],
+        "inputs": [],
+        "outputs": [
+          "text/turtle"
+        ],
+        "actions": [
+          {
+            "verb": "Source",
+            "append_only": true,
+            "outputs": [
+              "text/turtle"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "core/argument-requires",
+      "pattern": "urn:core:email:send",
+      "description": {
+        "id": "email-send",
+        "title": "Send",
+        "summary": "Send a message",
+        "verbs": [
+          "Sink",
+          "Meta"
+        ],
+        "inputs": [],
+        "outputs": [
+          "text/plain"
+        ],
+        "actions": [
+          {
+            "verb": "Sink",
+            "requires": [
+              "urn:cap:email:send"
+            ],
+            "inputs": [
+              {
+                "name": "to",
+                "summary": "recipient",
+                "required": true
+              },
+              {
+                "name": "attach",
+                "summary": "a file to attach",
+                "required": false,
+                "requires": [
+                  "urn:cap:email:attach"
+                ]
+              }
+            ],
+            "outputs": [
+              "text/plain"
+            ]
+          }
+        ]
+      }
     }
   ],
   "contracts": [
@@ -2350,6 +2437,50 @@
           "text/plain"
         ],
         "resend": "unsafe"
+      }
+    },
+    {
+      "name": "append-only-source",
+      "id": "history",
+      "action": {
+        "verb": "Source",
+        "append_only": true
+      }
+    },
+    {
+      "name": "sharing/undeclared",
+      "id": "ledgerRead",
+      "action": {
+        "verb": "Source",
+        "requires": [
+          "urn:cap:ledger:read"
+        ]
+      }
+    },
+    {
+      "name": "sharing/scope-set",
+      "id": "ledgerRead",
+      "action": {
+        "verb": "Source",
+        "requires": [
+          "urn:cap:ledger:read"
+        ],
+        "sharing": "scope-set"
+      }
+    },
+    {
+      "name": "sharing/scope-set on a Sink has no effect (same digest as sharing/sink-undeclared)",
+      "id": "ledgerAppend",
+      "action": {
+        "verb": "Sink",
+        "sharing": "scope-set"
+      }
+    },
+    {
+      "name": "sharing/sink-undeclared",
+      "id": "ledgerAppend",
+      "action": {
+        "verb": "Sink"
       }
     }
   ],

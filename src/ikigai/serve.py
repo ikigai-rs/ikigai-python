@@ -1121,6 +1121,8 @@ def to_turtle(description: dict) -> str:
             node += f" ;\n    ik:fixed {lit(arg['fixed'])}"
         if arg.get("reads_body", False):
             node += " ;\n    ik:readsBody true"
+        for cap in arg.get("requires", []):
+            node += f" ;\n    ik:requires {cap_term(cap)}"
         for value in sorted(arg.get("values", {})):
             node += f" ;\n    ik:valueNote <{value_node_iri(owner, arg['name'], value)}>"
         return node

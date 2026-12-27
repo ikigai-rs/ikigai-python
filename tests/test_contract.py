@@ -294,3 +294,17 @@ def test_unsafe_read_is_refused(verb):
     door = family("urn:test:unsafe-read")
     with pytest.raises(ValueError, match="cannot declare unsafe resend"):
         getattr(door, verb)(resend="unsafe")(lambda: "ok")
+
+
+@pytest.mark.parametrize("verb", ["Source", "Sink"])
+@pytest.mark.parametrize("sharing", ["unknown", "", False, {}])
+def test_unknown_sharing_is_refused(verb, sharing):
+    with pytest.raises(ValueError, match="sharing"):
+        contract_id("ledger", {"verb": verb, "sharing": sharing, "failures": []})
+
+
+def test_null_sharing_is_undeclared_and_sink_sharing_is_ignored_in_v2():
+    source = {"verb": "Source"}
+    assert contract_id("ledger", source) == contract_id("ledger", dict(source, sharing=None))
+    sink = {"verb": "Sink", "failures": []}
+    assert contract_id("ledger", sink) == contract_id("ledger", dict(sink, sharing="scope-set"))
