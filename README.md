@@ -615,6 +615,27 @@ accessor raises `LookupError` outside a served call. Use
 - The host may cache an answer according to its expiry. Its cache key includes
   the capability fingerprint, so an ACL-dependent answer can be cached when it
   depends only on the capability, arguments and what the handler reads.
+- When a handler calls back into a host, issue each sub-request under the
+  caller's capability or a weaker one. A plain `connect()` uses the peer's
+  own authority, so the handler could become a confused deputy and read
+  something the caller cannot.
+
+For example, if `host_socket` is the host's Unix socket path, pass
+`current_caller().capability` to `connect` inside the handler. This sends
+`IssueAs`, the Python equivalent here of Rust's `Invocation::issue`.
+
+```python
+from ikigai import connect
+from ikigai.serve import current_caller, endpoint
+
+@endpoint("urn:py:preview")
+def preview(path: str) -> str:
+    with connect(host_socket, capability=current_caller().capability) as host:
+        return host.source("urn:py:docs", path=path).text
+```
+
+If the caller can read only `/home/notes`, the host refuses a preview of
+`/home/mail/a.txt` with `DeniedError` even when the peer can read it.
 
 ## Wire-protocol notes (for implementors)
 
