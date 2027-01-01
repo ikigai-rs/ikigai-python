@@ -4,6 +4,7 @@ import dataclasses
 
 import pytest
 
+from ikigai import connect
 from ikigai.capability import denial_message
 from ikigai.serve import Caller, Space, current_caller, current_run, endpoint, with_caller
 from ikigai.wire import (
@@ -128,6 +129,24 @@ def refused(reply, path):
     assert isinstance(reply.error, DeniedError), reply.error
     assert reply.error.message == f"capability does not grant `read` on `{path}`"
     return True
+
+
+def test_sub_request_uses_the_callers_grant_even_on_a_root_connection(stub_server):
+    host_socket = stub_server(SPACE.dispatch)
+
+    @endpoint("urn:py:preview")
+    def preview(path: str) -> str:
+        with connect(host_socket, capability=current_caller().capability) as host:
+            return host.source("urn:py:docs", path=path).text
+
+    path = "/home/mail/a.txt"
+    with connect(host_socket) as host:
+        assert host.source("urn:py:docs", path=path).text == f"contents of {path}"
+
+    peer = Space([preview])
+    request = Request(Verb.SOURCE, "urn:py:preview", {"path": Inline(path.encode())})
+    assert refused(peer.dispatch(IssueAs(request, scoped(ACL + "/home/notes"))), path)
+    assert isinstance(peer.dispatch(IssueAs(request, scoped(ACL + "/home/mail"))), Resolved)
 
 
 def test_a_grant_for_a_directory_reads_inside_it():
