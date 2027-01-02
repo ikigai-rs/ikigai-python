@@ -116,7 +116,7 @@ async def request(address, method, path, headers=None, body=""):
     received = {}
     for field in fields:
         name, value = field.split(":", 1)
-        received.setdefault(name.lower(), []).append(value.strip())
+        received.setdefault(name.strip().lower(), []).append(value.strip())
     assert "transfer-encoding" not in received, "expected an unchunked response"
     return Response(int(status.split()[1]), received, data.decode())
 

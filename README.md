@@ -589,15 +589,14 @@ reads back each winner. The Falcon example negotiates responses, handles HEAD
 and OPTIONS, and checks strong ETags. The writable JSON fixture uses the
 example's Merge Patch helper.
 
-[Ten declared differences](tests/conformance/deviations.json) remain.
+[Nine declared differences](tests/conformance/deviations.json) remain.
 
-- At equal quality, Falcon picks the first offered type. In `specific` the
-  wildcard selects plain text ahead of the explicit Turtle choice.
 - Six cases reflect missing JSON Patch support. OPTIONS and the 415 response
   advertise only Merge Patch. The test, remove and replace requests return
   415, so the next read still returns the merged value.
 - Three cases reflect missing SPARQL Update support. The graph advertises no
-  patch format, rejects the insert with 415 and stays empty.
+  patch format, rejects the insert with 415 and stays empty. Its `Allow` header
+  still lists PATCH, though every PATCH is refused.
 
 Each declaration pins only the fields that differ. An unexpected difference,
 a changed response or a stale declaration fails the test. ETag captures and

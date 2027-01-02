@@ -2,12 +2,6 @@
   "version": 2,
   "deviations": [
     {
-      "id": "specific",
-      "rule": "RFC 9110 12.5.1",
-      "behavior": {"headers": {"Content-Type": ["text/plain"]}, "body": "one"},
-      "reason": "Falcon breaks equal quality ties by offer order, so the wildcard selects plain text."
-    },
-    {
       "id": "json-options",
       "rule": "RFC 5789 3.1",
       "behavior": {"headers": {"Accept-Patch": ["application/merge-patch+json"]}},
@@ -51,7 +45,7 @@
       "id": "graph-options",
       "rule": "RFC 5789 3.1",
       "behavior": {"headers": {"Accept-Patch": []}},
-      "reason": "The graph has no SPARQL Update processor, so it advertises no patch type."
+      "reason": "The graph advertises no patch type without a SPARQL Update processor, but Allow still lists PATCH."
     },
     {
       "id": "insert",

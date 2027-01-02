@@ -166,3 +166,24 @@ def test_falcon_keeps_json_error_fields(partial_peer):
         assert "no endpoint resolved for urn:py:upper" in result.json["description"]
 
     scenario(check)
+
+
+@pytest.mark.parametrize("accept", [None, "*/*", "", ", ,", "unreadable"])
+def test_falcon_default_kernel_error_remains_json(partial_peer, accept):
+    async def check(conductor):
+        headers = {"Accept": accept} if accept is not None else {}
+        result = await conductor.simulate_get("/upper?text=abc", headers=headers)
+        assert result.status_code == 404
+        assert result.json["title"] == "404 Not Found"
+
+    scenario(check)
+
+
+def test_falcon_rate_limit_json_description(typed_error_peer):
+    typed_error_peer(ikigai.RetryAfterError(1500, "quota reached"))
+
+    async def check(conductor):
+        result = await conductor.simulate_get("/hello/Ada", headers={"Accept": "application/json"})
+        assert result.json["description"] == "retry after 1500 ms: quota reached"
+
+    scenario(check)

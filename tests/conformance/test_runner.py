@@ -160,3 +160,19 @@ def test_invalid_suite_file_fails(tmp_path, raw):
     path.write_bytes(raw)
     with pytest.raises(AssertionError):
         runner.load(path, "deviations")
+
+
+def test_header_name_whitespace_is_stripped():
+    async def check():
+        async def reply(reader, writer):
+            await reader.readuntil(b"\r\n\r\n")
+            writer.write(b"HTTP/1.1 200 OK\r\nX-A : value\r\nContent-Length: 0\r\n\r\n")
+            await writer.drain()
+            writer.close()
+            await writer.wait_closed()
+
+        async with await asyncio.start_server(reply, "127.0.0.1", 0) as server:
+            response = await runner.request(server.sockets[0].getsockname(), "GET", "/")
+            assert runner.differences(CASE, response, {})["forbidden"] == ["X-A"]
+
+    asyncio.run(check())

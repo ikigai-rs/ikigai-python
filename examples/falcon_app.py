@@ -89,20 +89,23 @@ class CatalogResource(Resource):
     on_head = on_get
 
 
-async def endpoint_error(req, resp, exc: EndpointError, params):
+async def endpoint_error(req, resp, exc: EndpointError, params, default_face="application/json"):
     # The typed taxonomy picks the status (wire v8): Denied→403, NotFound→404,
     # the rest per `examples.error_status` (Timeout→504, RetryAfter→429, Endpoint→500, …).
     resp.set_headers(retry_after_header(exc))
-    send_error(req, resp, error_status(exc), exc.display())
+    send_error(req, resp, error_status(exc), exc.display(), default_face)
 
 
 async def connection_lost(req, resp, exc: ConnectionLost, params):
     raise falcon.HTTPServiceUnavailable(description=f"{exc} — is the peer running?")
 
 
-def http_app(middleware) -> falcon.asgi.App:
+def http_app(middleware, default_error_face="application/json") -> falcon.asgi.App:
+    async def handle_endpoint_error(req, resp, exc, params):
+        await endpoint_error(req, resp, exc, params, default_error_face)
+
     app = falcon.asgi.App(middleware=[middleware, SecurityHeaders()])
-    app.add_error_handler(EndpointError, endpoint_error)
+    app.add_error_handler(EndpointError, handle_endpoint_error)
     app.add_error_handler(ConnectionLost, connection_lost)
     return app
 

@@ -25,11 +25,57 @@ TEXT = "text/plain"
 JSON = "application/json"
 TRIPLES = "application/n-triples"
 MERGE = "application/merge-patch+json"
+BODY_LIMIT = 1024 * 1024
+
+
+async def read_body(req, resp):
+    chunks = []
+    size = 0
+    while True:
+        chunk = await req.stream.read(min(65536, BODY_LIMIT + 1 - size))
+        if not chunk:
+            return b"".join(chunks)
+        size += len(chunk)
+        if size > BODY_LIMIT:
+            refuse(resp, 413, f"Request body exceeds the {BODY_LIMIT} byte limit.")
+            return None
+        chunks.append(chunk)
+
+
+def check_depth(data):
+    depth = 0
+    quoted = escaped = False
+    for byte in data:
+        if quoted:
+            if escaped:
+                escaped = False
+            elif byte == 92:
+                escaped = True
+            elif byte == 34:
+                quoted = False
+        elif byte == 34:
+            quoted = True
+        elif byte in (91, 123):
+            depth += 1
+            if depth > 64:
+                return False
+        elif byte in (93, 125):
+            depth -= 1
+    return True
+
+
+def reject_constant(value):
+    raise ValueError("Invalid JSON constant")
 
 
 class Policy:
     def __init__(self, cors):
         self.cors = cors
+
+    async def process_request(self, req, resp):
+        req.context.body = await read_body(req, resp)
+        if req.context.body is None:
+            resp.complete = True
 
     async def process_resource(self, req, resp, resource, params):
         if req.method in ("GET", "HEAD", "OPTIONS"):
@@ -125,8 +171,10 @@ class Race(Readable):
 
     async def on_put(self, req, resp):
         expected = req.get_param("expected", required=True).encode()
-        body = await req.stream.read()
+        body = req.context.body
         async with self.lock:
+            if not preconditions(req, resp, validator(TEXT, self.value)):
+                return
             if self.value != expected:
                 refuse(resp, 409, "The value changed. Read it again before retrying.")
                 return
@@ -142,29 +190,36 @@ class Document(Readable):
         self.value = {"value": "one", "keep": True}
         self.writes = 0
 
-    def faces(self):
-        data = json.dumps(self.value, separators=(",", ":")).encode()
+    def faces(self, value=...):
+        if value is ...:
+            value = self.value
+        data = json.dumps(value, separators=(",", ":")).encode()
         views = {JSON: data}
-        if isinstance(self.value, dict) and isinstance(self.value.get("value"), str):
-            views[TEXT] = self.value["value"].encode()
+        if isinstance(value, dict) and isinstance(value.get("value"), str):
+            views[TEXT] = value["value"].encode()
         return views
 
-    def write(self, value):
-        self.writes += 1
+    def write(self, value, faces):
         self.value = value
-        return self.faces()[JSON]
+        self.writes += 1
+        return faces[JSON]
 
     async def on_put(self, req, resp):
         patch = req.method == "PATCH"
-        if (req.content_type or "").partition(";")[0].lower() != (MERGE if patch else JSON):
+        if (req.content_type or "").partition(";")[0].strip().lower() != (MERGE if patch else JSON):
             resp.set_header("Accept-Patch", MERGE)
             refuse(
                 resp, 415, "Use application/merge-patch+json for PATCH or application/json for PUT."
             )
             return
+        body = req.context.body
         try:
-            value = json.loads(await req.stream.read())
-        except ValueError:
+            if not check_depth(body):
+                raise ValueError("JSON is too deeply nested")
+            value = json.loads(body, parse_constant=reject_constant)
+            value = merge_patch(self.value, value) if patch else value
+            new_faces = self.faces(value)
+        except (ValueError, UnicodeError, RecursionError):
             refuse(resp, 400, "Send a valid JSON document.")
             return
         # No suspension between selecting the current view and committing the write.
@@ -173,7 +228,7 @@ class Document(Readable):
         if selected is None or not preconditions(req, resp, validator(selected, views[selected])):
             return
         resp.content_type = JSON
-        resp.data = self.write(merge_patch(self.value, value) if patch else value)
+        resp.data = self.write(value, new_faces)
 
     on_post = on_patch = on_put
 
@@ -185,7 +240,13 @@ class Graph(Readable):
         return {TRIPLES: self.data}
 
     async def on_put(self, req, resp):
-        self.data = await req.stream.read()
+        if (req.content_type or "").partition(";")[0].strip().lower() != TRIPLES:
+            refuse(resp, 415, "Use application/n-triples to replace the graph.")
+            return
+        body = req.context.body
+        if not preconditions(req, resp, validator(TRIPLES, self.data)):
+            return
+        self.data = body
         resp.content_type = TRIPLES
         resp.data = self.data
 
@@ -207,7 +268,11 @@ class Send(Resource):
     async def on_post(self, req, resp):
         if req.if_match:
             send_error(
-                req, resp, 412, "This resource cannot be read, so If-Match cannot be checked."
+                req,
+                resp,
+                412,
+                "This resource cannot be read, so If-Match cannot be checked.",
+                default_face="text/plain",
             )
             return
         resp.content_type = TEXT
@@ -217,7 +282,7 @@ class Send(Resource):
 
 
 def app(document, send, cors):
-    app = http_app(Policy(cors))
+    app = http_app(Policy(cors), default_error_face="text/plain")
     app.add_route("/test/range", RangeResource())
     app.add_route("/test/race", Race())
     app.add_route("/test/faces", Faces())

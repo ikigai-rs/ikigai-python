@@ -1,6 +1,7 @@
 """HTTP response helpers shared by the Falcon example and its conformance adapter."""
 
 import json
+import re
 from html import escape
 from http import HTTPStatus
 
@@ -15,7 +16,7 @@ def refuse(resp, status, message):
 
 
 def select(req, resp, faces):
-    """An explicit face overrides Accept. Preserve offer order for quality ties."""
+    """An explicit face overrides Accept; exact names win equal-quality ties."""
     resp.append_header("Vary", "Accept")
     explicit = req.get_param_as_list("as")
     if explicit is not None:
@@ -25,6 +26,21 @@ def select(req, resp, faces):
         selected = explicit[0]
     else:
         selected = req.client_prefers(faces)
+        accept = req.get_header("Accept") or ""
+        ranges = [part.split(";", 1)[0].strip().lower() for part in accept.split(",")]
+        if selected is None and not any(
+            re.fullmatch(r"[\w!#$&^_.+*~-]+/[\w!#$&^_.+*~-]+", r) for r in ranges
+        ):
+            selected = next(iter(faces))
+        if selected is not None:
+            try:
+                quality = falcon.mediatypes.quality(selected, accept or "*/*")
+            except ValueError:
+                return selected
+            for face in faces:
+                if face.lower() in ranges and falcon.mediatypes.quality(face, accept) == quality:
+                    selected = face
+                    break
     if selected not in faces:
         refuse(resp, 406, "Choose one of these media types: " + ", ".join(faces))
         return None
@@ -63,7 +79,7 @@ def send_read(req, resp, faces):
     resp.etag = tag
 
 
-def send_error(req, resp, status, message):
+def send_error(req, resp, status, message, default_face="application/json"):
     """Keep the wire refusal in each error representation."""
     title = HTTPStatus(status).phrase
     resp.status = status
@@ -71,6 +87,17 @@ def send_error(req, resp, status, message):
     face = req.client_prefers(
         ("text/plain", "text/html", "application/problem+json", "application/json")
     )
+    accept = req.get_header("Accept") or ""
+    ranges = [part.split(";", 1)[0].strip().lower() for part in accept.split(",")]
+    if (
+        not accept.strip()
+        or accept.strip() == "*/*"
+        or (
+            face is None
+            and not any(re.fullmatch(r"[\w!#$&^_.+*~-]+/[\w!#$&^_.+*~-]+", r) for r in ranges)
+        )
+    ):
+        face = default_face
     if face == "text/html":
         resp.content_type = face
         resp.text = (
