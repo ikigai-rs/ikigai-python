@@ -56,3 +56,8 @@ other spelling.
 `tests/test_resources_interop.py` asserts the live kernel still answers every `kernel` body
 byte for byte, so a change in ikigai-fs shows up as a failing interop job. The TypeScript face
 can copy the file verbatim.
+
+`cases.json` is a verbatim copy of
+[ikigai-web's HTTP conformance cases at ikigai-cli revision 60b3c8f613062469eb8045f3a6cc6c01f70de6d2](https://github.com/ikigai-rs/ikigai-cli/blob/60b3c8f613062469eb8045f3a6cc6c01f70de6d2/crates/ikigai-web/tests/conformance/cases.json).
+Copy the bytes unchanged. The `tests/vectors/*.json` rule in `.gitattributes` keeps LF
+line endings. Record local differences only in `tests/conformance/deviations.json`.

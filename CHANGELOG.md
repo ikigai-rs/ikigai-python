@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Run the shared HTTP suite against the Falcon example over loopback sockets
+  (ledger #4238). The example now handles negotiation, HEAD, OPTIONS, ETags
+  and conditional reads. The suite exercises Merge Patch and records the
+  remaining differences in JSON Patch and SPARQL Update. Falcon now returns 406
+  for `/hello/Ada` when Accept requests JSON or HTML and for `/catalog` when
+  Accept requests plain text or HTML. The JSON rate-limit description now
+  starts with `retry after 1500 ms: ` for a 1500 ms retry. The conformance
+  adapter limits bodies to 1 MiB and refuses invalid JSON without changing state.
+
 - **0.1.4** (ledger #5286). Contract digests now include `"sharing": "scope-set"` on
   Source actions and the scopes each input requires. Unknown sharing levels raise
   `ValueError`. Turtle lists required scopes on each input. The HTTP range tests now

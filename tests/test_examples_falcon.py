@@ -102,3 +102,88 @@ def test_wire_taxonomy_maps_to_http_status(typed_error_peer, error, status):
         assert error.message in result.text
 
     scenario(check)
+
+
+def test_hello_negotiates_and_validates_head_and_get(examples_peer):
+    async def check(conductor):
+        refused = await conductor.simulate_get("/hello/Ada", headers={"Accept": "image/png"})
+        assert refused.status_code == 406
+        assert "text/plain" in refused.text
+        result = await conductor.simulate_get("/hello/Ada")
+        tag = result.headers["etag"]
+        head = await conductor.simulate_head("/hello/Ada")
+        assert head.status_code == 200
+        assert head.headers["etag"] == tag
+        assert head.headers["content-length"] == str(len(result.content))
+        assert not head.content
+        cached = await conductor.simulate_get("/hello/Ada", headers={"If-None-Match": "W/" + tag})
+        assert cached.status_code == 304
+        assert not cached.content
+        options = await conductor.simulate_options("/hello/Ada")
+        assert options.status_code == 204
+        assert options.headers["allow"] == "GET, HEAD, OPTIONS"
+
+    scenario(check)
+
+
+def test_falcon_html_error_escapes_the_wire_message(typed_error_peer):
+    error = ikigai.RetryAfterError(1500, "<script>alert(1)</script>")
+    typed_error_peer(error)
+
+    async def check(conductor):
+        result = await conductor.simulate_get("/hello/Ada", headers={"Accept": "text/html"})
+        assert result.status_code == 429
+        assert result.headers["retry-after"] == "2"
+        assert result.headers["cross-origin-opener-policy"] == "same-origin"
+        assert "frame-ancestors 'none'" in result.headers["content-security-policy"]
+        assert '<html lang="en">' in result.text
+        assert '<meta name="viewport"' in result.text
+        assert "<title>429 Too Many Requests</title>" in result.text
+        assert "<main><h1>429 Too Many Requests</h1>" in result.text
+        assert "retry after 1500 ms: &lt;script&gt;" in result.text
+        assert "<script>" not in result.text
+
+    scenario(check)
+
+
+def test_falcon_merge_patch_preserves_unrelated_values():
+    from examples.falcon_http import merge_patch
+
+    before = {"name": "Ada", "prefs": {"old": True, "keep": 1}}
+    patch = {"prefs": {"old": None, "items": [1, 2]}}
+    assert merge_patch(before, patch) == {"name": "Ada", "prefs": {"keep": 1, "items": [1, 2]}}
+    assert before["prefs"]["old"] is True
+    assert merge_patch(before, None) is None
+
+
+def test_falcon_keeps_json_error_fields(partial_peer):
+    async def check(conductor):
+        result = await conductor.simulate_get(
+            "/upper?text=abc", headers={"Accept": "application/json"}
+        )
+        assert result.status_code == 404
+        assert result.json["title"] == "404 Not Found"
+        assert "no endpoint resolved for urn:py:upper" in result.json["description"]
+
+    scenario(check)
+
+
+@pytest.mark.parametrize("accept", [None, "*/*", "", ", ,", "unreadable"])
+def test_falcon_default_kernel_error_remains_json(partial_peer, accept):
+    async def check(conductor):
+        headers = {"Accept": accept} if accept is not None else {}
+        result = await conductor.simulate_get("/upper?text=abc", headers=headers)
+        assert result.status_code == 404
+        assert result.json["title"] == "404 Not Found"
+
+    scenario(check)
+
+
+def test_falcon_rate_limit_json_description(typed_error_peer):
+    typed_error_peer(ikigai.RetryAfterError(1500, "quota reached"))
+
+    async def check(conductor):
+        result = await conductor.simulate_get("/hello/Ada", headers={"Accept": "application/json"})
+        assert result.json["description"] == "retry after 1500 ms: quota reached"
+
+    scenario(check)

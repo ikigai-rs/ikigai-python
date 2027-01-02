@@ -79,6 +79,16 @@ moved. `/catalog` now lists the kernel's whole space (`urn:iki:fn:*`,
 surfaces the cache verdict as an `X-Ikigai-Cache` response header (Falcon
 too); the FastHTML app prints it in each result fragment.
 
+### Falcon HTTP response changes
+
+Falcon negotiates the offered media type: `/hello/Ada` now returns 406 for
+`Accept: application/json` or `text/html`, and `/catalog` returns 406 for
+`Accept: text/plain` or `text/html`. These requests previously returned 200.
+A JSON rate-limit error description now starts with `retry after 1500 ms: `
+when the retry interval is 1500 ms. Kernel errors with no Accept or `*/*`
+continue to use JSON. The conformance adapter uses plain text for the shared
+`rate-limit` and `unreadable` cases, which explicitly require it.
+
 ## Connection lifecycle
 
 Each app opens **one** wire connection at startup (Litestar `lifespan`,

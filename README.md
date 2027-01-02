@@ -567,6 +567,41 @@ else→500, and `ConnectionLost`→503. They run pure-Python against
 caching unchanged. See `examples/README.md`; install with
 `pip install -e '.[dev,examples]'`.
 
+### HTTP conformance suite
+
+From the repository root, run the following commands to replay the shared
+[ikigai-web cases](tests/vectors/README.md) and print each declared difference.
+
+```sh
+python -m pip install -e '.[dev,examples]'
+python -m pytest -q -s tests/conformance/test_http.py
+```
+
+We chose Falcon because its ASGI resources can share the example's response
+helpers and handle concurrent writes on Uvicorn. The test mounts seven in-memory
+resources on two temporary loopback listeners. One keeps CORS closed and one
+allows `https://app.example`. No external peer is needed. CI runs the same
+tests through `scripts/gates.sh`.
+
+The runner sends all 47 version 2 cases in order, opening a fresh HTTP/1.1
+connection each time. It then races two conditional writes for 100 rounds and
+reads back each winner. The Falcon example negotiates responses, handles HEAD
+and OPTIONS, and checks strong ETags. The writable JSON fixture uses the
+example's Merge Patch helper.
+
+[Nine declared differences](tests/conformance/deviations.json) remain.
+
+- Six cases reflect missing JSON Patch support. OPTIONS and the 415 response
+  advertise only Merge Patch. The test, remove and replace requests return
+  415, so the next read still returns the merged value.
+- Three cases reflect missing SPARQL Update support. The graph advertises no
+  patch format, rejects the insert with 415 and stays empty. Its `Allow` header
+  still lists PATCH, though every PATCH is refused.
+
+Each declaration pins only the fields that differ. An unexpected difference,
+a changed response or a stale declaration fails the test. ETag captures and
+invocation counts always have to match.
+
 ## Security posture
 
 Over QUIC, trust is the pinned certificate pair (see [QUIC](#quic-a-remote-door)):
