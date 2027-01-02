@@ -1,0 +1,73 @@
+{
+  "version": 2,
+  "deviations": [
+    {
+      "id": "specific",
+      "rule": "RFC 9110 12.5.1",
+      "behavior": {"headers": {"Content-Type": ["text/plain"]}, "body": "one"},
+      "reason": "Falcon breaks equal quality ties by offer order, so the wildcard selects plain text."
+    },
+    {
+      "id": "json-options",
+      "rule": "RFC 5789 3.1",
+      "behavior": {"headers": {"Accept-Patch": ["application/merge-patch+json"]}},
+      "reason": "The example advertises Merge Patch only because it has no JSON Patch processor."
+    },
+    {
+      "id": "unknown-patch",
+      "rule": "RFC 5789 2.2",
+      "behavior": {"headers": {"Accept-Patch": ["application/merge-patch+json"]}},
+      "reason": "The refusal lists only the supported Merge Patch media type."
+    },
+    {
+      "id": "failed-test",
+      "rule": "RFC 6902 4.6",
+      "behavior": {"status": 415},
+      "reason": "The example rejects JSON Patch before it can evaluate a test operation."
+    },
+    {
+      "id": "missing-path",
+      "rule": "RFC 6902 4.2",
+      "behavior": {"status": 415},
+      "reason": "The example rejects JSON Patch before it can check a remove path."
+    },
+    {
+      "id": "replace",
+      "rule": "RFC 6902 4.3",
+      "behavior": {
+        "status": 415,
+        "headers": {"Content-Type": ["text/plain"]},
+        "body": "Use application/merge-patch+json for PATCH or application/json for PUT."
+      },
+      "reason": "The example cannot apply a JSON Patch replace operation."
+    },
+    {
+      "id": "after-replace",
+      "rule": "RFC 6902 4.3",
+      "behavior": {"body": "{\"value\":\"two\"}"},
+      "reason": "The rejected JSON Patch left the merged document unchanged."
+    },
+    {
+      "id": "graph-options",
+      "rule": "RFC 5789 3.1",
+      "behavior": {"headers": {"Accept-Patch": []}},
+      "reason": "The graph has no SPARQL Update processor, so it advertises no patch type."
+    },
+    {
+      "id": "insert",
+      "rule": "SPARQL 1.1 Update 3.1.1",
+      "behavior": {
+        "status": 415,
+        "headers": {"Content-Type": ["text/plain"]},
+        "body": "Use PUT to replace the graph with N-Triples."
+      },
+      "reason": "The graph accepts replacement but cannot apply SPARQL Update."
+    },
+    {
+      "id": "after-insert",
+      "rule": "SPARQL 1.1 Update 3.1.1",
+      "behavior": {"body": ""},
+      "reason": "The rejected SPARQL Update left the graph empty."
+    }
+  ]
+}

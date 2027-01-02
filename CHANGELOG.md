@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Run the shared HTTP suite against the Falcon example over loopback sockets
+  (ledger #4238). The example now handles negotiation, HEAD, OPTIONS, ETags
+  and conditional reads. The suite exercises Merge Patch and records the
+  remaining differences in negotiation, JSON Patch and SPARQL Update.
+
 - **0.1.4** (ledger #5286). Contract digests now include `"sharing": "scope-set"` on
   Source actions and the scopes each input requires. Unknown sharing levels raise
   `ValueError`. Turtle lists required scopes on each input. The HTTP range tests now

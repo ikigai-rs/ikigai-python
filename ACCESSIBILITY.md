@@ -55,8 +55,12 @@ The examples (`examples/`, not shipped in the wheel):
 - `examples/tictactoe_app.py` serves a page around the tic-tac-toe game: the document shell (its
   `page` function), the vendored `static/host.css` and `static/ttt.css`, and `static/conflict.js`,
   which puts a refused move's sentence into the board's status region as text.
-- `examples/fasthtml_app.py` serves a page of forms and HTML fragments; `examples/litestar_app.py`
-  and `examples/falcon_app.py` answer in plain text and JSON.
+- `examples/fasthtml_app.py` serves a page of forms and HTML fragments. `examples/litestar_app.py`
+  and `examples/falcon_app.py` answer in plain text and JSON. Falcon also offers an HTML
+  error page. `examples/falcon_http.py` escapes the refusal and gives the page an English
+  language declaration, a viewport, a title and one main heading inside `main`.
+- The HTTP test runner prints each declared difference with its case, rule and reason
+  in plain text. Run `python -m pytest -q -s tests/conformance/test_http.py` to see the summary.
 
 Not this repository's: the game's own views (`view:game`, the board, the status region) and the
 stylesheets, which come from the ikigai tutorial's templates and are vendored or resolved as they

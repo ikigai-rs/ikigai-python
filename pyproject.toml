@@ -49,6 +49,7 @@ quic = ["aioquic>=1.2,<2", "cryptography>=42"]
 examples = [
   "litestar>=2.22",  # FromPath/FromQuery landed in 2.22
   "falcon>=4",
+  "uvicorn>=0.30",  # Run the Falcon HTTP conformance tests on loopback.
   "python-fasthtml>=0.13.1",  # the Lifespan class our async-gen lifespan rides on
   "httpx>=0.27",  # litestar's and starlette's test clients ride on it
 ]
