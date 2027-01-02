@@ -193,7 +193,7 @@ class Document(Readable):
     def faces(self, value=...):
         if value is ...:
             value = self.value
-        data = json.dumps(value, separators=(",", ":")).encode()
+        data = json.dumps(value, separators=(",", ":"), allow_nan=False).encode()
         views = {JSON: data}
         if isinstance(value, dict) and isinstance(value.get("value"), str):
             views[TEXT] = value["value"].encode()

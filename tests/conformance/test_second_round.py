@@ -21,6 +21,8 @@ def test_refused_documents_preserve_old_value():
                     "[" * 3000 + "0" + "]" * 3000,
                     "NaN",
                     "Infinity",
+                    # A JSON number that Python reads as infinity, which JSON cannot write.
+                    '{"value":1e999}',
                 ):
                     response = await runner.request(
                         address, method, "/test/json", {"Content-Type": content_type}, body
